@@ -9,7 +9,7 @@ import qs.Ui
 // flight.py does the fetching, validation and caching.
 BarWidget {
   id: root
-  moduleName: "dshelley.flight"
+  moduleName: "gatewaybit.flight"
 
   readonly property string flightNumber: String(setting("flight", "")).replace(/\s/g, "").toUpperCase().slice(0, 8)
   readonly property string flightDate: String(setting("date", "")).slice(0, 10)
