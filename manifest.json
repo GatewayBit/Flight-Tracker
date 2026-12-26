@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "dshelley.flight",
+  "name": "Flight",
+  "version": "1.0.0",
+  "author": "dshelley",
+  "license": "MIT",
+  "description": "A plane icon in the bar; click for a flight's times, terminals and gates. Reads the flight's public page on flightaware.com when the shell starts, when the card opens, and every two minutes while it stays open.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "ui/BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Flight",
+    "description": "Departure and arrival times, terminals and gates for a flight.",
+    "category": "Info",
+    "aliases": ["plane", "airplane", "flight"],
+    "allowMultiple": true,
+    "defaultSection": "centerEnd",
+    "defaults": { "flight": "", "date": "" },
+    "schema": [
+      { "key": "flight", "type": "string", "label": "Flight number (e.g. AA2503)", "defaultValue": "" },
+      { "key": "date", "type": "string", "label": "Departure date, YYYY-MM-DD (empty for the current flight)", "defaultValue": "" }
+    ]
+  }
+}
