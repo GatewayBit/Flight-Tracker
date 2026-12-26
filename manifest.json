@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "dshelley.flight",
   "name": "Flight",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "dshelley",
   "license": "MIT",
   "description": "A plane icon in the bar; click for a flight's times, terminals and gates. Reads the flight's public page on flightaware.com when the shell starts, when the card opens, and every two minutes while it stays open.",
@@ -13,7 +13,7 @@
     "description": "Departure and arrival times, terminals and gates for a flight.",
     "category": "Info",
     "aliases": ["plane", "airplane", "flight"],
-    "allowMultiple": true,
+    "allowMultiple": false,
     "defaultSection": "centerEnd",
     "defaults": { "flight": "", "date": "" },
     "schema": [

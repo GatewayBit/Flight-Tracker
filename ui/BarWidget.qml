@@ -5,7 +5,8 @@ import qs.Commons as Commons
 import qs.Ui
 
 // A plane in the bar; clicking it opens a card with the flight's times,
-// terminals and gates. flight.py does the fetching, validation and caching.
+// terminals and gates, or a field to enter a flight when none is tracked.
+// flight.py does the fetching, validation and caching.
 BarWidget {
   id: root
   moduleName: "dshelley.flight"
@@ -29,6 +30,19 @@ BarWidget {
   readonly property int minutesLeft: airborne && details.landing ? Math.max(0, Math.round((details.landing - now) / 60)) : 0
 
   function close() { popupOpen = false }
+
+  // Saves to this widget's shell.json entry. The date belongs to the old
+  // flight, so a new number starts without one and follows the current flight.
+  function track(number) {
+    if (number === flightNumber) return
+    var entry = { id: moduleName }
+    for (var key in settings) entry[key] = settings[key]
+    entry.flight = number
+    entry.date = ""
+    settings = entry
+    if (bar && bar.shell && typeof bar.shell.updateEntryInline === "function")
+      bar.shell.updateEntryInline(moduleName, entry)
+  }
 
   function refresh() {
     if (flightNumber === "" || fetcher.running) return
@@ -54,7 +68,10 @@ BarWidget {
   Component.onCompleted: settle.restart()
   Timer { id: settle; interval: 200; onTriggered: root.refresh() }
 
-  onPopupOpenChanged: if (popupOpen) { now = Date.now() / 1000; refresh() }
+  onPopupOpenChanged: {
+    card.editing = false
+    if (popupOpen) { now = Date.now() / 1000; refresh() }
+  }
 
   Timer {
     interval: 120000
@@ -84,18 +101,21 @@ BarWidget {
     bar: root.bar
     text: "󰀝"
     slotSize: Style.bar.statusSlot
+    dimmed: root.flightNumber === ""
     // flightNumber comes from settings; only letters and digits reach the tooltip.
     tooltipText: root.flightNumber === "" ? catalog.t("tooltipUnset")
       : catalog.t("tooltip").arg(root.flightNumber.replace(/[^A-Z0-9]/g, ""))
     onPressed: root.popupOpen = !root.popupOpen
   }
 
-  PopupCard {
+  // A KeyboardPanel rather than a PopupCard: only it can take typing.
+  KeyboardPanel {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
+    focusTarget: card.focusTarget
     contentWidth: popup.fittedContentWidth(Style.space(410))
     contentHeight: popup.fittedContentHeight(card.implicitHeight)
 
@@ -109,6 +129,8 @@ BarWidget {
       progress: root.progress
       minutesLeft: root.minutesLeft
       airborne: root.airborne
+      onTrackRequested: function(number) { root.track(number) }
+      onCloseRequested: root.close()
     }
   }
 }
