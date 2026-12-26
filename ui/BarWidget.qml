@@ -17,6 +17,7 @@ BarWidget {
 
   property var details: null
   property string problem: ""
+  property string link: ""
   property bool popupOpen: false
   property real now: Date.now() / 1000
   readonly property int refreshSeconds: 120
@@ -46,6 +47,12 @@ BarWidget {
       bar.shell.updateEntryInline(moduleName, entry)
   }
 
+  function openLink() {
+    if (link === "") return
+    Util.execArgv(["omarchy-launch-browser", link])
+    close()
+  }
+
   function refresh() {
     if (flightNumber === "" || fetcher.running) return
     now = Date.now() / 1000
@@ -58,6 +65,7 @@ BarWidget {
   function receive(raw) {
     var result
     try { result = JSON.parse(raw) } catch (e) { result = { error: "failed" } }
+    link = /^https:\/\/www\.flightaware\.com\/live\/flight\/[A-Z0-9]+$/.test(result.url) ? result.url : ""
     if (result.error) {
       problem = result.error === "notFound" ? "notFound" : "failed"
     } else {
@@ -68,7 +76,7 @@ BarWidget {
   }
 
   // The settings arrive one after another; ask once they have settled.
-  onRequestChanged: { details = null; problem = ""; settle.restart() }
+  onRequestChanged: { details = null; problem = ""; link = ""; settle.restart() }
   Component.onCompleted: settle.restart()
   Timer { id: settle; interval: 200; onTriggered: root.refresh() }
 
@@ -141,6 +149,8 @@ BarWidget {
       updating: fetcher.running
       secondsToUpdate: Math.max(0, Math.min(root.refreshSeconds, Math.ceil(root.nextRefresh - root.now)))
       onTrackRequested: function(number) { root.track(number) }
+      hasLink: root.link !== ""
+      onLinkRequested: root.openLink()
       onCloseRequested: root.close()
     }
   }

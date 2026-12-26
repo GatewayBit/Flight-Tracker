@@ -14,6 +14,7 @@ Column {
   property int minutesLeft: 0
   property bool airborne: false
   property bool updating: false
+  property bool hasLink: false
   property int secondsToUpdate: 0
   // The card is on screen; the wave only moves while it is.
   property bool shown: false
@@ -28,6 +29,7 @@ Column {
   // An empty number stops tracking.
   signal trackRequested(string number)
   signal closeRequested()
+  signal linkRequested()
 
   // "aa 2503" -> "AA2503", or "" when it can't be a flight number. The same
   // shape flight.py accepts.
@@ -347,5 +349,18 @@ Column {
       focusable: true
       onClicked: root.trackRequested("")
     }
+  }
+
+  // Leaves the card for the browser, so it is a wide, tinted button with the
+  // open-in-new mark rather than one more like the two above.
+  Button {
+    visible: !root.showForm && root.hasLink
+    width: parent.width
+    text: root.strings.t("openLink") + "  󰏌"
+    tooltipText: root.strings.t("openLinkHint")
+    foreground: Commons.Color.accent
+    background: Util.alpha(Commons.Color.accent, 0.12)
+    focusable: true
+    onClicked: root.linkRequested()
   }
 }

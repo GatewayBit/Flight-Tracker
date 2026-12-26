@@ -3,6 +3,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import flight  # noqa: E402
@@ -49,6 +50,12 @@ class FlightTest(unittest.TestCase):
         self.assertEqual((got["flown"], got["toGo"]), (None, None))
         for value in ("12", True, -1, 10 ** 9):
             self.assertIsNone(flight.miles(value))
+
+    def test_link_uses_the_airline_code_even_when_offline(self):
+        with mock.patch.object(flight, "look_up", return_value={"error": "failed"}) as look_up:
+            got = flight.main(["", "aa 2503", "2026-12-26"])
+        look_up.assert_called_once_with("AAL2503", "2026-12-26")
+        self.assertEqual(got, {"error": "failed", "url": "https://www.flightaware.com/live/flight/AAL2503"})
 
     def test_bad_input(self):
         self.assertIsNone(flight.text({"a": 1}))

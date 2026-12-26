@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 MAX_BYTES = 5_000_000
 FRESH_SECONDS = 60
+PAGE = "https://www.flightaware.com/live/flight/"
 MARKER = "trackpollBootstrap = "
 
 # FlightAware files flights under the airline's three-letter ICAO code, while
@@ -143,7 +144,10 @@ def main(argv):
         number = AIRLINES[number[:2]] + number[2:]
     if date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         return {"error": "notFound"}
+    return {**look_up(number, date), "url": PAGE + number}
 
+
+def look_up(number, date):
     base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     cache = base / "omarchy-flight" / f"{number}-{date or 'current'}.json"
     try:
@@ -156,7 +160,7 @@ def main(argv):
 
     try:
         request = urllib.request.Request(
-            f"https://www.flightaware.com/live/flight/{number}",
+            PAGE + number,
             headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) omarchy-flight/1.0"})
         with urllib.request.urlopen(request, timeout=20) as response:
             body = response.read(MAX_BYTES + 1)

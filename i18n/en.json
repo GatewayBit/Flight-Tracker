@@ -17,6 +17,8 @@
   "cancel": "Cancel",
   "change": "Change flight",
   "stop": "Stop tracking",
+  "openLink": "View on FlightAware",
+  "openLinkHint": "Opens flightaware.com in your browser",
   "failed": "Couldn't load flight details. Check the connection.",
   "notFound": "No flight found for that number and date.",
   "updated": "Updated %1",
