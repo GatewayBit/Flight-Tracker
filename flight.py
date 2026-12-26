@@ -43,6 +43,12 @@ def epoch(value):
     return int(value) if ok and 0 < value < 4102444800 else None
 
 
+def miles(value):
+    """FlightAware counts in nautical miles."""
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return round(value * 1.150779) if ok and 0 <= value < 20000 else None
+
+
 def zone(airport):
     try:
         return ZoneInfo(str(airport.get("TZ") or "").lstrip(":"))
@@ -114,6 +120,7 @@ def parse(html, date):
     f = pick(data, date)
     if not f:
         return {"error": "notFound"}
+    distance = f.get("distance") or {}
     return {
         "aircraft": text((f.get("aircraft") or {}).get("friendlyType")),
         "status": status(f),
@@ -121,6 +128,8 @@ def parse(html, date):
         "arrival": end(f.get("destination"), f.get("gateArrivalTimes")),
         "takeoff": best(f.get("takeoffTimes")),
         "landing": best(f.get("landingTimes")),
+        "flown": miles(distance.get("elapsed")),
+        "toGo": miles(distance.get("remaining")),
         "fetched": int(time.time()),
     }
 

@@ -13,6 +13,8 @@ Column {
   property real progress: 0
   property int minutesLeft: 0
   property bool airborne: false
+  property bool updating: false
+  property int secondsToUpdate: 0
   // The card is on screen; the wave only moves while it is.
   property bool shown: false
 
@@ -260,6 +262,25 @@ Column {
     }
   }
 
+  // Travelled on the left and left to go on the right, as on the line above.
+  Item {
+    visible: root.details !== null && !root.showForm && root.airborne
+      && typeof root.details.flown === "number" && typeof root.details.toGo === "number"
+    width: parent.width
+    height: flown.implicitHeight
+    Label {
+      id: flown
+      anchors.left: parent.left
+      opacity: 0.6
+      text: parent.visible ? root.strings.t("milesFlown").arg(Commons.I18n.formatNumber(root.details.flown)) : ""
+    }
+    Label {
+      anchors.right: parent.right
+      opacity: 0.6
+      text: parent.visible ? root.strings.t("milesToGo").arg(Commons.I18n.formatNumber(root.details.toGo)) : ""
+    }
+  }
+
   Row {
     visible: root.details !== null && !root.showForm
     width: parent.width
@@ -290,12 +311,21 @@ Column {
       visible: text !== ""
       text: root.details && root.details.aircraft ? root.details.aircraft : ""
     }
-    Label {
-      opacity: 0.6
-      text: {
-        if (!root.details) return ""
-        var when = Qt.locale(Commons.I18n.formatLocale).toString(new Date(root.details.fetched * 1000), Commons.I18n.formatLocale === "en-US" ? "h:mm AP" : Qt.locale(Commons.I18n.formatLocale).timeFormat(Locale.ShortFormat))
-        return root.strings.t(root.details.stale || root.problem !== "" ? "stale" : "updated").arg(when)
+    Row {
+      spacing: Style.space(6)
+      Label {
+        opacity: 0.6
+        text: {
+          if (!root.details) return ""
+          var when = Qt.locale(Commons.I18n.formatLocale).toString(new Date(root.details.fetched * 1000), Commons.I18n.formatLocale === "en-US" ? "h:mm AP" : Qt.locale(Commons.I18n.formatLocale).timeFormat(Locale.ShortFormat))
+          return root.strings.t(root.details.stale || root.problem !== "" ? "stale" : "updated").arg(when)
+        }
+      }
+      Label { opacity: 0.6; text: "·" }
+      Label {
+        opacity: 0.6
+        text: root.updating ? root.strings.t("updating")
+          : root.strings.t("nextUpdate").arg(Commons.I18n.formatNumber(root.secondsToUpdate))
       }
     }
   }

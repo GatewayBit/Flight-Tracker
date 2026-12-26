@@ -19,6 +19,8 @@ BarWidget {
   property string problem: ""
   property bool popupOpen: false
   property real now: Date.now() / 1000
+  readonly property int refreshSeconds: 120
+  property real nextRefresh: 0
 
   readonly property bool airborne: details !== null && details.status === "airborne"
   readonly property real progress: {
@@ -46,6 +48,8 @@ BarWidget {
 
   function refresh() {
     if (flightNumber === "" || fetcher.running) return
+    now = Date.now() / 1000
+    nextRefresh = now + refreshSeconds
     fetcher.asked = request
     fetcher.command = ["python3", Qt.resolvedUrl("../flight.py").toString().replace(/^file:\/\//, ""), flightNumber, flightDate]
     fetcher.running = true
@@ -73,19 +77,15 @@ BarWidget {
     if (popupOpen) { now = Date.now() / 1000; refresh() }
   }
 
+  // One clock for the countdowns and the refresh they count down to.
   Timer {
-    interval: 120000
+    interval: 1000
     repeat: true
-    running: root.popupOpen
-    onTriggered: { root.now = Date.now() / 1000; root.refresh() }
-  }
-
-  // Keeps the countdown and the plane current between fetches.
-  Timer {
-    interval: 15000
-    repeat: true
-    running: root.popupOpen && root.airborne
-    onTriggered: root.now = Date.now() / 1000
+    running: root.popupOpen && root.flightNumber !== ""
+    onTriggered: {
+      root.now = Date.now() / 1000
+      if (root.now >= root.nextRefresh) root.refresh()
+    }
   }
 
   Process {
@@ -138,6 +138,8 @@ BarWidget {
       minutesLeft: root.minutesLeft
       airborne: root.airborne
       shown: root.popupOpen
+      updating: fetcher.running
+      secondsToUpdate: Math.max(0, Math.min(root.refreshSeconds, Math.ceil(root.nextRefresh - root.now)))
       onTrackRequested: function(number) { root.track(number) }
       onCloseRequested: root.close()
     }

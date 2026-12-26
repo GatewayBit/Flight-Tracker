@@ -42,6 +42,14 @@ class FlightTest(unittest.TestCase):
         self.assertEqual(flight.status(leg(START, takeoffTimes={"actual": START})), "airborne")
         self.assertEqual(flight.status(leg(START, cancelled=True)), "cancelled")
 
+    def test_distance_is_in_statute_miles(self):
+        got = flight.parse(page(leg(START, distance={"elapsed": 1000, "remaining": 383, "actual": None})), "")
+        self.assertEqual((got["flown"], got["toGo"]), (1151, 441))
+        got = flight.parse(page(leg(START)), "")
+        self.assertEqual((got["flown"], got["toGo"]), (None, None))
+        for value in ("12", True, -1, 10 ** 9):
+            self.assertIsNone(flight.miles(value))
+
     def test_bad_input(self):
         self.assertIsNone(flight.text({"a": 1}))
         self.assertEqual(len(flight.text("<b>" * 100)), 60)
