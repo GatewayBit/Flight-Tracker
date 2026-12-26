@@ -22,6 +22,7 @@
   "updated": "Updated %1",
   "stale": "Offline · from %1",
   "remaining": "Lands in %1 h %2 min",
+  "percentLeft": "%1% to go",
   "status.scheduled": "Scheduled",
   "status.taxiing": "Left the gate",
   "status.airborne": "In the air",

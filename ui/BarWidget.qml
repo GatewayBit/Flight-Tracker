@@ -80,6 +80,14 @@ BarWidget {
     onTriggered: { root.now = Date.now() / 1000; root.refresh() }
   }
 
+  // Keeps the countdown and the plane current between fetches.
+  Timer {
+    interval: 15000
+    repeat: true
+    running: root.popupOpen && root.airborne
+    onTriggered: root.now = Date.now() / 1000
+  }
+
   Process {
     id: fetcher
     property string asked: ""
@@ -129,6 +137,7 @@ BarWidget {
       progress: root.progress
       minutesLeft: root.minutesLeft
       airborne: root.airborne
+      shown: root.popupOpen
       onTrackRequested: function(number) { root.track(number) }
       onCloseRequested: root.close()
     }

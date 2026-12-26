@@ -13,6 +13,8 @@ Column {
   property real progress: 0
   property int minutesLeft: 0
   property bool airborne: false
+  // The card is on screen; the wave only moves while it is.
+  property bool shown: false
 
   readonly property color ink: Commons.Color.popups.text
 
@@ -155,17 +157,80 @@ Column {
 
     Rectangle {
       anchors.verticalCenter: parent.verticalCenter
-      width: parent.width
+      anchors.right: parent.right
+      width: parent.width - (track.at > 0 ? track.at + plane.implicitWidth / 2 : 0)
       height: Math.max(1, Style.space(2))
       color: root.ink
       opacity: 0.2
     }
-    Rectangle {
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.left: parent.left
-      width: track.at
-      height: Math.max(1, Style.space(2))
-      color: Commons.Color.accent
+    // The way travelled. In the air it is a slow wave that leaves the plane's
+    // tail and settles into a faint, still line behind it.
+    Canvas {
+      id: wake
+      anchors.fill: parent
+      visible: track.at > 0
+
+      readonly property color tint: Commons.Color.accent
+      readonly property real thickness: Math.max(1, Style.space(2))
+      readonly property real wavelength: Style.space(44)
+      readonly property real swell: Style.space(5)
+      readonly property real reach: track.at
+      readonly property bool mirrored: Commons.I18n.rightToLeft
+      readonly property bool waving: root.airborne
+      property real phase: 0
+
+      onTintChanged: requestPaint()
+      onReachChanged: requestPaint()
+      onWavingChanged: requestPaint()
+      onMirroredChanged: requestPaint()
+      onPhaseChanged: requestPaint()
+
+      // One wavelength every five seconds. 30 frames a second is plenty for
+      // something this slow.
+      Timer {
+        interval: 33
+        repeat: true
+        running: root.shown && !root.showForm && wake.visible && wake.waving && !Style.reduceMotion
+        onTriggered: wake.phase = (Date.now() % 5000) / 5000 * 2 * Math.PI
+      }
+
+      // Height of the wave `d` behind the plane: nothing at the tail, a quick
+      // rise, then a long fade.
+      function lift(d, shift) {
+        var fade = Math.min(reach, wavelength * 4)
+        if (d >= fade) return 0
+        var rise = Math.min(1, d / (wavelength * 0.6))
+        var fall = 1 - d / fade
+        return swell * Math.min(1, reach / wavelength) * rise * rise * (3 - 2 * rise) * fall * fall
+          * Math.sin(d / wavelength * 2 * Math.PI - phase + shift)
+      }
+
+      function stroke(ctx, shift, scale, near, far) {
+        var tail = reach + plane.implicitWidth * 0.2
+        var gradient = ctx.createLinearGradient(tail, 0, Math.max(0, tail - wavelength * 5), 0)
+        gradient.addColorStop(0, Qt.rgba(tint.r, tint.g, tint.b, near))
+        gradient.addColorStop(1, Qt.rgba(tint.r, tint.g, tint.b, far))
+        ctx.strokeStyle = gradient
+        ctx.beginPath()
+        ctx.moveTo(tail, height / 2)
+        for (var x = tail - 2; x > 0; x -= 2) ctx.lineTo(x, height / 2 + lift(tail - x, shift) * scale)
+        ctx.lineTo(0, height / 2)
+        ctx.stroke()
+      }
+
+      onPaint: {
+        var ctx = getContext("2d")
+        ctx.reset()
+        if (mirrored) { ctx.translate(width, 0); ctx.scale(-1, 1) }
+        ctx.lineWidth = thickness
+        ctx.lineJoin = "round"
+        if (waving) {
+          stroke(ctx, -1.1, 0.7, 0.35, 0)
+          stroke(ctx, 0, 1, 1, 0.4)
+        } else {
+          stroke(ctx, 0, 0, 1, 1)
+        }
+      }
     }
     Label {
       id: plane
@@ -174,6 +239,24 @@ Column {
       text: "󰀝"
       color: Commons.Color.accent
       font.pixelSize: Style.font.subtitle * 1.3
+    }
+  }
+
+  Item {
+    visible: root.details !== null && !root.showForm && root.airborne && root.minutesLeft > 0
+    width: parent.width
+    height: countdown.implicitHeight
+    Label {
+      id: countdown
+      anchors.left: parent.left
+      text: root.strings.t("remaining")
+        .arg(Commons.I18n.formatNumber(Math.floor(root.minutesLeft / 60)))
+        .arg(Commons.I18n.formatNumber(root.minutesLeft % 60))
+    }
+    Label {
+      anchors.right: parent.right
+      text: root.strings.t("percentLeft").arg(Commons.I18n.formatNumber(Math.max(1, Math.round((1 - root.progress) * 100))))
+      color: Commons.Color.accent
     }
   }
 
@@ -199,12 +282,6 @@ Column {
     visible: root.details !== null && !root.showForm
     width: parent.width
     spacing: Style.space(3)
-    Label {
-      visible: root.airborne && root.minutesLeft > 0
-      text: root.strings.t("remaining")
-        .arg(Commons.I18n.formatNumber(Math.floor(root.minutesLeft / 60)))
-        .arg(Commons.I18n.formatNumber(root.minutesLeft % 60))
-    }
     Label {
       width: parent.width
       elide: Text.ElideRight
