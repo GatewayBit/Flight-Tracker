@@ -2,6 +2,8 @@
 
 A plane icon for the [Omarchy](https://omarchy.org) bar. Click it to follow a flight.
 
+<img src="docs/screenshot.png" width="410" alt="The flight card for DL1 from JFK to LHR, showing its progress, times, terminals and gates">
+
 The card shows:
 
 - Departure and arrival times, terminals and gates, in each airport's local time
